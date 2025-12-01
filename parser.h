@@ -87,8 +87,8 @@ namespace excel {
     // Named range with optional sheet reference
     struct named_range_name : seq<id_first_char, star<id_char>> {};
     struct named_range : sor<
-        seq<sheet_reference, named_range_name>,  // Sheet1!NamedRange or 'Ëèñò1'!Ïðîäàæè
-        named_range_name                          // Just NamedRange or Ïðîäàæè
+        seq<sheet_reference, named_range_name>,  // Sheet1!NamedRange or 'Лист1'!Продажи
+        named_range_name                          // Just NamedRange or Продажи
     > {
     };
 
@@ -140,15 +140,16 @@ namespace excel {
     struct paren_expr : seq<open_paren, ws, expression, ws, close_paren> {};
 
     // Primary expressions
+    // Order is CRITICAL for correct parsing
     struct primary : sor<
-        function_call,
-        paren_expr,
-        string_literal,
-        range,
-        structured_reference,
-        cell_ref,
-        named_range,
-        number
+        function_call,           // Before named_range (both start with identifier, function has '(')
+        paren_expr,              // Expressions in parentheses
+        string_literal,          // String constants
+        range,                   // Before cell_ref (A1:B2 vs A1)
+        structured_reference,    // Before cell_ref (Q1.Sales vs Q1 as cell)
+        cell_ref,                // After structured_reference
+        named_range,             // Named ranges (can have sheet refs)
+        number                   // Numeric constants
     > {
     };
 
@@ -236,8 +237,15 @@ namespace excel {
     template<> struct selector<lte_op> : std::true_type {};
     template<> struct selector<gte_op> : std::true_type {};
 
+    // Keep unary operators
     template<> struct selector<unary_minus> : std::true_type {};
     template<> struct selector<unary_plus> : std::true_type {};
+
+    // Keep postfix percent operator
+    template<> struct selector<percent_op> : std::true_type {};
+    template<> struct selector<postfix_expr> : std::true_type {};
+
+    template<> struct selector<paren_expr> : std::true_type {};
 
     template<> struct selector<power_expr> : std::true_type {};
     template<> struct selector<mult_expr> : std::true_type {};
@@ -254,12 +262,21 @@ bool is_operator(const std::string& type) {
 }
 
 bool is_expr_container(const std::string& type) {
+#ifdef _WIN32
     return type == "struct excel::expression" ||
         type == "struct excel::power_expr" ||
         type == "struct excel::mult_expr" ||
         type == "struct excel::add_expr" ||
         type == "struct excel::concat_expr" ||
         type == "struct excel::compare_expr";
+#else
+    return type == "excel::expression" ||
+        type == "excel::power_expr" ||
+        type == "excel::mult_expr" ||
+        type == "excel::add_expr" ||
+        type == "excel::concat_expr" ||
+        type == "excel::compare_expr";
+#endif
 }
 
 std::unique_ptr<pegtl::parse_tree::node> optimize_ast(std::unique_ptr<pegtl::parse_tree::node> node) {
@@ -311,6 +328,11 @@ std::unique_ptr<pegtl::parse_tree::node> optimize_ast(std::unique_ptr<pegtl::par
     }
 
     if (is_expr_container(node_type) && node->children.size() == 1) {
+        return std::move(node->children[0]);
+    }
+
+    // Remove single-child postfix_expr (when no % operator present)
+    if (node_type == "struct excel::postfix_expr" && node->children.size() == 1) {
         return std::move(node->children[0]);
     }
 
@@ -550,9 +572,9 @@ std::string to_string(const pegtl::parse_tree::node& node) {
         std::string result;
         for (const auto& child : node.children) {
             std::string child_str = to_string(*child);
-            if (!result.empty() && !child_str.empty()) {
-                result += " ";
-            }
+            //if (!result.empty() && !child_str.empty()) {
+            //    result += " ";
+            //}
             result += child_str;
         }
         return result;

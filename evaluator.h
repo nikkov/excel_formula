@@ -396,7 +396,7 @@ namespace excel {
             std::transform(upper_func.begin(), upper_func.end(), upper_func.begin(), ::toupper);
 
             // SUM (and localized versions)
-            if (upper_func == "SUM" || upper_func == "СУММ" || upper_func == "求和") {
+            if (upper_func == "SUM" || upper_func == "СУММ") {
                 double sum = 0.0;
                 for (const auto& arg : args) {
                     sum += arg.to_number();
@@ -405,7 +405,7 @@ namespace excel {
             }
 
             // AVERAGE
-            if (upper_func == "AVERAGE" || upper_func == "СРЗНАЧ" || upper_func == "平均值") {
+            if (upper_func == "AVERAGE" || upper_func == "СРЗНАЧ") {
                 if (args.empty()) return CellValue::from_error("#DIV/0!");
                 double sum = 0.0;
                 for (const auto& arg : args) {

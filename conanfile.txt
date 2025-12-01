@@ -1,0 +1,14 @@
+[requires]
+taocpp-pegtl/3.2.8
+
+[options]
+
+
+[generators]
+#cmake
+#cmake_paths
+CMakeDeps
+CMakeToolchain
+
+[layout]
+cmake_layout
