@@ -87,8 +87,8 @@ namespace excel {
     // Named range with optional sheet reference
     struct named_range_name : seq<id_first_char, star<id_char>> {};
     struct named_range : sor<
-        seq<sheet_reference, named_range_name>,  // Sheet1!NamedRange or 'Лист1'!Продажи
-        named_range_name                          // Just NamedRange or Продажи
+        seq<sheet_reference, named_range_name>,  // Sheet1!NamedRange or 'Г‹ГЁГ±ГІ1'!ГЏГ°Г®Г¤Г Г¦ГЁ
+        named_range_name                          // Just NamedRange or ГЏГ°Г®Г¤Г Г¦ГЁ
     > {
     };
 
@@ -118,7 +118,7 @@ namespace excel {
     // Function arguments
     struct comma : one<','> {};
     struct arg_separator : seq<ws, comma, ws> {};
-    struct next_argument : seq<arg_separator, expression> {};
+    struct next_argument : seq<arg_separator, opt<expression>> {};
     struct argument_list : seq<expression, star<next_argument>> {};
 
     // Function call
